@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PromptForge — Open-Source AI Prompt Library</title>
+  <title>PromptForge — Open-Source AI Prompt Studio & Generator</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,6 +13,7 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
+      --success: #22c55e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -23,24 +24,58 @@
       padding: 2rem 1rem;
     }
     .container { max-width: 960px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 2rem; }
-    header h1 { font-size: 2.2rem; color: var(--accent); margin-bottom: 0.5rem; }
+    header { text-align: center; margin-bottom: 1.75rem; }
+    header h1 { font-size: 2.2rem; color: var(--accent); margin-bottom: 0.4rem; }
     header p { color: var(--muted); font-size: 1rem; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+    .tab-btn {
+      padding: 0.65rem 1.4rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+    }
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Library Controls */
     .controls {
       display: flex;
       flex-wrap: wrap;
       gap: 0.75rem;
       margin-bottom: 1.5rem;
     }
-    input[type="search"] {
-      flex: 1;
-      min-width: 220px;
+    input[type="search"], input[type="text"], select, textarea {
+      width: 100%;
       padding: 0.75rem 1rem;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--card);
+      background: var(--bg);
       color: var(--text);
       font-size: 0.95rem;
+      font-family: inherit;
+    }
+    .controls input[type="search"] {
+      flex: 1;
+      min-width: 220px;
+      background: var(--card);
     }
     .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .filter-btn {
@@ -93,9 +128,74 @@
       margin-bottom: 1rem;
       white-space: pre-wrap;
     }
+
+    /* Generator Box */
+    .gen-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+    .gen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .btn-primary {
+      flex: 1;
+      min-width: 160px;
+      padding: 0.75rem 1rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      padding: 0.75rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .output-box {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+    .output-area {
+      min-height: 110px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      margin-bottom: 0.75rem;
+      resize: vertical;
+    }
     .copy-btn {
       width: 100%;
-      padding: 0.6rem;
+      padding: 0.65rem;
       border: none;
       border-radius: 8px;
       background: var(--accent);
@@ -112,26 +212,176 @@
   <div class="container">
     <header>
       <h1>PromptForge</h1>
-      <p>Open-source AI Prompt Studio &amp; community library for music, art, and coding.</p>
+      <p>Open-source AI Prompt Studio &amp; Generator for music, art, and coding.</p>
     </header>
 
-    <div class="controls">
-      <input type="search" id="searchInput" placeholder="Search prompts, tags, or keywords..." />
-      <div class="filters" id="categoryFilters">
-        <button class="filter-btn active" data-category="All">All</button>
-        <button class="filter-btn" data-category="Music">Music</button>
-        <button class="filter-btn" data-category="Art">Art</button>
-        <button class="filter-btn" data-category="Code">Code</button>
-      </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="generator">Prompt Generator</button>
+      <button class="tab-btn" data-tab="library">Prompt Library</button>
     </div>
 
-    <div class="grid" id="promptGrid"></div>
+    <!-- GENERATOR SECTION -->
+    <section id="generator" class="section active">
+      <div class="gen-box">
+        <div class="gen-grid">
+          <div class="form-group">
+            <label for="genCategory">Category</label>
+            <select id="genCategory">
+              <option value="Music">Music (Suno / Flow Music)</option>
+              <option value="Art">Art (Image AI)</option>
+              <option value="Code">Code (Dev / Claude)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="genStyle">Style / Genre</label>
+            <select id="genStyle"></select>
+          </div>
+          <div class="form-group">
+            <label for="genMood">Mood / Tone</label>
+            <select id="genMood"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="genTopic">Core Idea / Subject</label>
+          <input type="text" id="genTopic" placeholder="e.g. a rainy night in Bangkok, or a Python script to sort CSV files" />
+        </div>
+
+        <div class="form-group">
+          <label for="genExtra">Extra Details (optional)</label>
+          <input type="text" id="genExtra" placeholder="e.g. 130 BPM, 8k resolution, include unit tests" />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="generateBtn">Generate Prompt</button>
+          <button class="btn-secondary" id="randomBtn">Randomize</button>
+        </div>
+
+        <div class="output-box">
+          <label for="genOutput" style="display:block;font-size:0.85rem;color:var(--muted);margin-bottom:0.4rem;font-weight:600;">Generated Prompt</label>
+          <textarea id="genOutput" class="output-area" placeholder="Click 'Generate Prompt' to build your custom prompt..."></textarea>
+          <button class="copy-btn" id="copyGenBtn">Copy Generated Prompt</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIBRARY SECTION -->
+    <section id="library" class="section">
+      <div class="controls">
+        <input type="search" id="searchInput" placeholder="Search prompts, tags, or keywords..." />
+        <div class="filters" id="categoryFilters">
+          <button class="filter-btn active" data-category="All">All</button>
+          <button class="filter-btn" data-category="Music">Music</button>
+          <button class="filter-btn" data-category="Art">Art</button>
+          <button class="filter-btn" data-category="Code">Code</button>
+        </div>
+      </div>
+      <div class="grid" id="promptGrid"></div>
+    </section>
   </div>
 
   <script>
+    // --- TABS ---
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const sections = document.querySelectorAll(".section");
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach(b => b.classList.remove("active"));
+        sections.forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // --- GENERATOR ---
+    const genOptions = {
+      Music: {
+        styles: ["Alternative Rock", "Nu-Metal", "Underground Hardcore", "Indie Pop", "Lo-Fi Hip Hop", "Synthwave"],
+        moods: ["Aggressive & Raw", "Emotional & Gritty", "High Energy", "Melancholic", "Dark & Atmospheric"],
+        samples: [
+          "breaking free from workplace pressure",
+          "driving alone through a neon city at midnight",
+          "fighting against expectations and staying true to yourself"
+        ]
+      },
+      Art: {
+        styles: ["Cyberpunk", "Photorealistic", "Watercolor Illustration", "Cinematic Concept Art", "Minimalist Vector"],
+        moods: ["Moody & Neon-lit", "Dreamy & Ethereal", "Hyper-detailed & Dramatic", "Warm & Nostalgic", "Futuristic & Clean"],
+        samples: [
+          "a rain-soaked alleyway reflecting holographic signs",
+          "a peaceful floating temple above the clouds at sunrise",
+          "a glowing digital tower surrounded by interconnected nodes"
+        ]
+      },
+      Code: {
+        styles: ["Senior Software Engineer", "Security Auditor", "UI/UX Specialist", "Performance Optimizer", "Technical Writer"],
+        moods: ["Concise & Direct", "Step-by-step Detailed", "Beginner-friendly", "Production-ready"],
+        samples: [
+          "refactor this JavaScript function for readability and speed",
+          "write a clean README.md with setup instructions and examples",
+          "debug edge cases and suggest unit tests for this module"
+        ]
+      }
+    };
+
+    const genCategory = document.getElementById("genCategory");
+    const genStyle = document.getElementById("genStyle");
+    const genMood = document.getElementById("genMood");
+    const genTopic = document.getElementById("genTopic");
+    const genExtra = document.getElementById("genExtra");
+    const genOutput = document.getElementById("genOutput");
+
+    function updateDropdowns() {
+      const cat = genCategory.value;
+      const data = genOptions[cat];
+      genStyle.innerHTML = data.styles.map(s => `<option value="${s}">${s}</option>`).join("");
+      genMood.innerHTML = data.moods.map(m => `<option value="${m}">${m}</option>`).join("");
+    }
+
+    function generatePrompt() {
+      const cat = genCategory.value;
+      const style = genStyle.value;
+      const mood = genMood.value;
+      const topic = genTopic.value.trim() || genOptions[cat].samples[0];
+      const extra = genExtra.value.trim();
+
+      let result = "";
+      if (cat === "Music") {
+        result = `${style}, ${mood.toLowerCase()} vibe, theme about ${topic}. Heavy dynamic instrumentation, punchy drums, expressive vocals with memorable chorus, clean modern mix.${extra ? " " + extra + "." : ""}`;
+      } else if (cat === "Art") {
+        result = `${style} depicting ${topic}. ${mood} atmosphere, balanced composition, intricate textures, professional lighting, high detail.${extra ? " " + extra + "." : ""}`;
+      } else {
+        result = `Act as a ${style}. Please help with the following task: ${topic}. Keep the response ${mood.toLowerCase()}, include clean, well-commented code blocks where applicable, and highlight any important edge cases.${extra ? " Additional requirements: " + extra + "." : ""}`;
+      }
+      genOutput.value = result;
+    }
+
+    function randomizePrompt() {
+      const cats = Object.keys(genOptions);
+      const randCat = cats[Math.floor(Math.random() * cats.length)];
+      genCategory.value = randCat;
+      updateDropdowns();
+      const data = genOptions[randCat];
+      genStyle.value = data.styles[Math.floor(Math.random() * data.styles.length)];
+      genMood.value = data.moods[Math.floor(Math.random() * data.moods.length)];
+      genTopic.value = data.samples[Math.floor(Math.random() * data.samples.length)];
+      genExtra.value = "";
+      generatePrompt();
+    }
+
+    genCategory.addEventListener("change", updateDropdowns);
+    document.getElementById("generateBtn").addEventListener("click", generatePrompt);
+    document.getElementById("randomBtn").addEventListener("click", randomizePrompt);
+    document.getElementById("copyGenBtn").addEventListener("click", function () {
+      if (!genOutput.value.trim()) return;
+      copyPrompt(this, genOutput.value);
+    });
+
+    updateDropdowns();
+
+    // --- LIBRARY ---
     let allPrompts = [];
     let currentCategory = "All";
-
     const grid = document.getElementById("promptGrid");
     const searchInput = document.getElementById("searchInput");
     const filterButtons = document.querySelectorAll(".filter-btn");
