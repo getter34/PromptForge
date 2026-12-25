@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptForge — Open-Source AI Prompt Library</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 2.2rem; color: var(--accent); margin-bottom: 0.5rem; }
+    header p { color: var(--muted); font-size: 1rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    input[type="search"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .filter-btn {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .prompt-text {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 0.75rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+    }
+    .copy-btn {
+      width: 100%;
+      padding: 0.6rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .copy-btn:hover { background: var(--accent-hover); }
+    .empty { text-align: center; color: var(--muted); grid-column: 1 / -1; padding: 2rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>PromptForge</h1>
+      <p>Open-source AI Prompt Studio &amp; community library for music, art, and coding.</p>
+    </header>
+
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="Search prompts, tags, or keywords..." />
+      <div class="filters" id="categoryFilters">
+        <button class="filter-btn active" data-category="All">All</button>
+        <button class="filter-btn" data-category="Music">Music</button>
+        <button class="filter-btn" data-category="Art">Art</button>
+        <button class="filter-btn" data-category="Code">Code</button>
+      </div>
+    </div>
+
+    <div class="grid" id="promptGrid"></div>
+  </div>
+
+  <script>
+    let allPrompts = [];
+    let currentCategory = "All";
+
+    const grid = document.getElementById("promptGrid");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    async function loadPrompts() {
+      try {
+        const res = await fetch("./prompts.json");
+        allPrompts = await res.json();
+        render();
+      } catch (err) {
+        grid.innerHTML = `<p class="empty">Unable to load prompts.json. Make sure it is hosted on GitHub Pages or a local server.</p>`;
+      }
+    }
+
+    function render() {
+      const query = searchInput.value.toLowerCase().trim();
+      const filtered = allPrompts.filter(item => {
+        const matchCat = currentCategory === "All" || item.category === currentCategory;
+        const matchText =
+          item.title.toLowerCase().includes(query) ||
+          item.prompt.toLowerCase().includes(query) ||
+          (item.tags && item.tags.some(t => t.toLowerCase().includes(query)));
+        return matchCat && matchText;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="empty">No matching prompts found.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => `
+        <div class="card">
+          <div>
+            <span class="badge">${item.category}</span>
+            <h3>${item.title}</h3>
+            <div class="prompt-text">${item.prompt}</div>
+          </div>
+          <button class="copy-btn" onclick="copyPrompt(this, ${JSON.stringify(item.prompt)})">Copy Prompt</button>
+        </div>
+      `).join("");
+    }
+
+    function copyPrompt(btn, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = original), 1500);
+      });
+    }
+
+    searchInput.addEventListener("input", render);
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.dataset.category;
+        render();
+      });
+    });
+
+    loadPrompts();
+  </script>
+</body>
+</html>
