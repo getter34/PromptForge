@@ -1,0 +1,37 @@
+[
+  {
+    "id": "alt-rock-nu-metal-track",
+    "title": "Alternative Rock / Nu-Metal Track",
+    "category": "Music",
+    "tags": ["rock", "nu-metal", "energetic", "suno"],
+    "prompt": "Alternative rock meets nu-metal, heavy distorted guitar riffs, punchy live drums, gritty emotional male vocals transitioning from melodic verse to explosive shouted chorus, dynamic bassline, raw garage production, high energy, 130 BPM."
+  },
+  {
+    "id": "cyberpunk-neon-city",
+    "title": "Cyberpunk Rainy Neon Alley",
+    "category": "Art",
+    "tags": ["cyberpunk", "photorealistic", "neon"],
+    "prompt": "Cinematic wide shot of a rain-soaked cyberpunk alleyway at night, glowing holographic signs reflecting on wet asphalt, atmospheric fog, moody teal and magenta lighting, hyper-detailed, photorealistic, 8k resolution, shot on 35mm lens."
+  },
+  {
+    "id": "watercolor-fantasy-landscape",
+    "title": "Dreamy Watercolor Landscape",
+    "category": "Art",
+    "tags": ["watercolor", "illustration", "soft"],
+    "prompt": "Soft watercolor illustration of a tranquil floating island above the clouds, delicate ink outlines, pastel sunrise sky, organic paper texture, dreamy and ethereal atmosphere, hand-painted aesthetic."
+  },
+  {
+    "id": "clean-code-refactor",
+    "title": "Senior Dev Code Refactor",
+    "category": "Code",
+    "tags": ["refactoring", "clean-code", "review"],
+    "prompt": "Act as a senior software engineer. Review the following code for performance bottlenecks, edge cases, and readability. Refactor it into clean, modular, well-documented code without changing its external behavior, and briefly explain each improvement."
+  },
+  {
+    "id": "api-doc-generator",
+    "title": "Technical README & API Docs",
+    "category": "Code",
+    "tags": ["documentation", "markdown", "github"],
+    "prompt": "Generate a clear, developer-friendly README.md for this repository. Include a concise overview, key features, installation steps, usage examples with code blocks, and a brief contributing section formatted in clean Markdown."
+  }
+]
